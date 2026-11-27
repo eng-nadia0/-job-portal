@@ -51,5 +51,27 @@ public class DataStore<T> where T : class,IEntity
         return new List<T>(Items.Values); 
     }
 
+    public List<T> Find(Predicate<T> predicate)
+    {
+        List<T> Result=new List<T>();
+
+        foreach(T Item in Items.Values)
+        {
+            if(predicate(Item))
+            Result.Add(Item);
+        }
+
+        return Result;
+    }
+
+     public List<T>  Sort(Comparison<T> comparison)
+    {
+        var Result =new List<T>();
+
+        Result.Sort(comparison);
+
+        return Result;
+    }
+
 }
 

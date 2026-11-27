@@ -3,11 +3,30 @@
 using JobApplicationTracker.Data;
 using JobApplicationTracker.Models;
 using JobApplicationTracker.Services;
+using JobApplicationTracker.Events;
 
 namespace JobApplicationTracker;
 
 internal class Program
 {
+    static void CompanyApprovedhandler(object? sender, CompanyApprovedEventArgs e)
+    {
+        Console.WriteLine($"Company ID {e.Company.Id}, Name {e.Company.Name}, Industry {e.Company.Industry}, City {e.Company.City}, Status {e.Company.Status} ");
+
+    }
+
+    static void ApplicationSubmittedHandler(object? sender, ApplicationSubmittedEventArgs e)
+    {
+        Console.WriteLine($"[Notification] New application #{e.application.Id} submitted: " +
+                          $"{e.candidate.FullName} applied for '{e.job.Title}'.");
+    }
+
+    static void ApplicationStatusChangedHandler(object? sender, ApplicationStatusChangedEventArgs e)
+    {
+        Console.WriteLine($"[Notification] Application #{e.application.Id} status changed: " +
+                          $"{e.oldstatus} -> {e.newstatus}.");
+    }
+
     static void Main(string[] args)
     {
         // Data Stores
@@ -28,7 +47,7 @@ internal class Program
             new RecruiterService(recruiterStore, companyService);
 
         var jobService =
-            new JobService(jobStore, recruiterService, companyService);
+            new JobService(jobStore, recruiterService, companyService, applicationStore);
 
         var candidateService =
             new CandidateService(candidateStore, emails);
@@ -37,7 +56,17 @@ internal class Program
             new ApplicationService(
                 applicationStore,
                 jobStore,
-                candidateStore);
+                candidateStore, companyStore);
+
+
+        //lamda 
+        EventHandler<ApplicationStatusChangedEventArgs> statusLambda = (a, b) =>
+         {
+             Console.WriteLine("Lamda subscribe");
+         };
+
+
+
 
         // Seed Data
         SeedData(
@@ -52,6 +81,7 @@ internal class Program
         while (running)
         {
             Console.Clear();
+            bool notificationsOn = true;
 
             Console.WriteLine("================================");
             Console.WriteLine("     JOB APPLICATION TRACKER");
@@ -61,6 +91,8 @@ internal class Program
             Console.WriteLine("3. Manage Jobs");
             Console.WriteLine("4. Manage Candidates");
             Console.WriteLine("5. Manage Applications");
+            Console.WriteLine("6. subscripe and unsubscripe ");
+
             Console.WriteLine("0. Exit");
 
             Console.Write("\nChoose an option: ");
@@ -87,6 +119,25 @@ internal class Program
                     ApplicationMenu(applicationService);
                     break;
 
+                case "6":
+
+                    if (notificationsOn)
+                    {
+                        companyService.CompanyApproved -= CompanyApprovedhandler;
+                        applicationService.ApplicationSubmitted -= ApplicationSubmittedHandler;
+                        applicationService.ApplicationStatusChanged -= statusLambda;
+                        notificationsOn = false;
+                        Console.WriteLine("Notifications OFF");
+                    }
+                    else
+                    {
+                        companyService.CompanyApproved += CompanyApprovedhandler;
+                        applicationService.ApplicationSubmitted += ApplicationSubmittedHandler;
+                        applicationService.ApplicationStatusChanged += statusLambda;
+                        notificationsOn = true;
+                        Console.WriteLine("Notifications ON");
+                    }
+                    break;
                 case "0":
                     running = false;
                     Console.WriteLine("...Existing");
@@ -273,6 +324,10 @@ internal class Program
             Console.WriteLine("3. Find Company By ID");
             Console.WriteLine("4. Update Company");
             Console.WriteLine("5. Remove Company");
+            Console.WriteLine("6. List All Approved Companies");
+            Console.WriteLine("7. List All Rejected Companies");
+            Console.WriteLine("8. Reject Company");
+            Console.WriteLine("9. Approve Company");
             Console.WriteLine("0. Back");
             Console.Write("Choose: ");
 
@@ -405,7 +460,79 @@ internal class Program
 
                     Pause();
                     break;
+                case "6":
+                    var approvedcoms = service.Getbystatus(CompanyStatus.Approved);
 
+                    if (approvedcoms == null || approvedcoms.Count == 0)
+                    {
+                        Console.WriteLine("No Approved Companies.");
+                    }
+                    else
+                    {
+                        foreach (var com in approvedcoms)
+                        {
+                            Console.WriteLine($"ID: {com.Id} | Name: {com.Name} | Status: {com.Status}");
+                        }
+                    }
+                    Pause();
+                    break;
+
+                case "7":
+                    var rejectedcoms = service.Getbystatus(CompanyStatus.Rejected);
+
+                    if (rejectedcoms == null || rejectedcoms.Count == 0)
+                    {
+                        Console.WriteLine("No Rejected Companies.");
+                    }
+                    else
+                    {
+                        foreach (var com in rejectedcoms)
+                        {
+                            Console.WriteLine($"ID: {com.Id} | Name: {com.Name} | Status: {com.Status}");
+                        }
+                    }
+                    Pause();
+                    break;
+
+                case "8":
+                    Console.Write("Company ID to reject: ");
+
+                    if (!int.TryParse(Console.ReadLine(), out int rejectId))
+                    {
+                        Console.WriteLine("Invalid ID.");
+                        Pause();
+                        break;
+                    }
+
+                    var rejected = service.RejectCompanyById(rejectId);
+
+                    if (rejected == null)
+                        Console.WriteLine("Company not found or not waiting for approval.");
+                    else
+                        Console.WriteLine($"Company '{rejected.Name}' has been rejected.");
+
+                    Pause();
+                    break;
+
+                case "9":
+                    Console.Write("Company ID to approve: ");
+
+                    if (!int.TryParse(Console.ReadLine(), out int approveId))
+                    {
+                        Console.WriteLine("Invalid ID.");
+                        Pause();
+                        break;
+                    }
+
+                    var approved = service.ApproveCompanyById(approveId);
+
+                    if (approved == null)
+                        Console.WriteLine("Company not found in the pending list.");
+                    else
+                        Console.WriteLine($"Company '{approved.Name}' has been approved.");
+
+                    Pause();
+                    break;
                 case "0":
                     back = true;
                     break;
@@ -527,7 +654,7 @@ internal class Program
                     Pause();
                     break;
 
-              
+
                 case "4":
                     Console.Write("Recruiter ID: ");
 
@@ -628,8 +755,8 @@ internal class Program
                     Pause();
                     break;
 
-               
-                
+
+
 
                 case "2":
                     Console.Write("Recruiter ID: ");
@@ -870,6 +997,7 @@ internal class Program
             Console.WriteLine("3. Find Application By ID");
             Console.WriteLine("4. Show Applications By Candidate");
             Console.WriteLine("5. Show Applications By Job");
+            Console.WriteLine("6. Chang Application Status");
             Console.WriteLine("0. Back");
             Console.Write("Choose: ");
 
@@ -966,7 +1094,27 @@ internal class Program
 
                     Pause();
                     break;
+                case "6":
+                    Console.Write("Application ID: ");
 
+                    if (!int.TryParse(Console.ReadLine(), out int jobid))
+                    {
+                        Console.WriteLine("Invalid ID.");
+                        Pause();
+                        break;
+                    }
+                    Console.Write("Enter Application Status: ");
+
+                    if (!ApplicationStatus.TryParse(Console.ReadLine(), out ApplicationStatus Status))
+                    {
+                        Console.WriteLine("Invalid Status.");
+                        Pause();
+                        break;
+                    }
+                    String message1;
+                    bool Result = service.ChangeStatusById(jobid, Status, out message1);
+                    Console.WriteLine(message1);
+                    break;
                 case "0":
                     back = true;
                     break;

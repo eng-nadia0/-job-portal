@@ -1,20 +1,32 @@
 # -job-portal
 
-.Job Application Tracker
+Job Application Tracker
 
-A C# Console Application for managing companies, recruiters, job listings, candidates, and job applications using in-memory collections and generic data storage.
+A C# console application for managing companies, recruiters, jobs, candidates, and job applications. Data is kept in memory using a generic DataStore<T>.
 
 Features
 
-1. Company Management
-2. Recruiter Management
-3. Application Management
+  1. Company Management 
+  2. Company Approval (Admin) 
+  3. Recruiter Management 
+  4. Job Management 
+  5. Candidate Management 
+  6. Application Workflow
+  7. Event Notifications
+
 
 
 .Project Structure
 
 JobApplicationTracker/
+├── Data/
+│   └── DataStore.cs
+├── Events/
+│   ├── CompanyApprovedEventArgs.cs
+│   ├── ApplicationSubmittedEventArgs.cs
+│   └── ApplicationStatusChangedEventArgs.cs
 ├── Models/
+│   ├── IEntity.cs
 │   ├── Company.cs
 │   ├── Recruiter.cs
 │   ├── Job.cs
@@ -22,8 +34,8 @@ JobApplicationTracker/
 │   └── Application.cs
 ├── Services/
 │   ├── CompanyService.cs
+│   ├── RecruiterService.cs
 │   ├── JobService.cs
 │   ├── CandidateService.cs
 │   └── ApplicationService.cs
-│   └── IEntity
 └── Program.cs

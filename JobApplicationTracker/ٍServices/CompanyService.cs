@@ -1,24 +1,26 @@
 using System;
 using JobApplicationTracker.Models;
 using JobApplicationTracker.Data;
+using JobApplicationTracker.Events;
 namespace JobApplicationTracker.Services;
 
 public class CompanyService
 {
     private readonly DataStore<Company> _companyDataStore;
     private readonly Stack<(int CompanyId, CompanyStatus OldStatus)> oldstate = new();
+    public event EventHandler<CompanyApprovedEventArgs>? CompanyApproved;
     public CompanyService(DataStore<Company> companyDataStore)
     {
         _companyDataStore = companyDataStore;
     }
     public bool AddCompany(Company company)
     {
-        if (company == null)    
-        return false;
-            _companyDataStore.Add(company);
-            Console.WriteLine($"Company '{company.Name}' added successfully.");
-            return true;
-        
+        if (company == null)
+            return false;
+        _companyDataStore.Add(company);
+        Console.WriteLine($"Company '{company.Name}' added successfully.");
+        return true;
+
     }
 
     public bool UpdateCompany(Company company)
@@ -39,6 +41,7 @@ public class CompanyService
             Console.WriteLine("Company not found.");
             return false;
         }
+        
         _companyDataStore.Remove(companyId);
         Console.WriteLine($"Company with ID {companyId} removed successfully.");
         return true;
@@ -82,11 +85,11 @@ public class CompanyService
 
         oldstate.Push((companyId, company.Status));
         company.Status = newStatus;
-      _companyDataStore.Update(company);
-      
+        _companyDataStore.Update(company);
+
     }
 
-     public List<Company>? Getbystatus(CompanyStatus status)
+    public List<Company>? Getbystatus(CompanyStatus status)
     {
         var companies = _companyDataStore.GetAll();
         if (companies == null)
@@ -114,7 +117,7 @@ public class CompanyService
         }
 
 
-         var (companyId, oldStatus) = oldstate.Pop();
+        var (companyId, oldStatus) = oldstate.Pop();
         var company = _companyDataStore.GetById(companyId);
         if (company == null)
         {
@@ -126,6 +129,51 @@ public class CompanyService
         Console.WriteLine($"Reverted status of company '{company.Name}' to '{oldStatus}'.");
     }
 
+    // List companies waiting for approval
+    public List<Company>? GetWaitngCompanies()
+    {
+        return Getbystatus(CompanyStatus.Pending);
+    }
+
+    //Approve a company using its Company ID.
+
+    public Company? ApproveCompanyById(int id)
+    {
+
+        if (GetWaitngCompanies() == null)
+            return null;
+
+        foreach (var com in GetWaitngCompanies())
+        {
+            if (com.Id == id)
+            {
+
+                oldstate.Push((com.Id, com.Status));
+                com.Status = CompanyStatus.Approved;
+                _companyDataStore.Update(com);
+                //Raised when the Admin successfully approves a company.
+                CompanyApproved?.Invoke(this, new CompanyApprovedEventArgs(com));
+                return com;
+            }
+        }
+
+        return null;
+    }
+    public Company? RejectCompanyById(int id)
+    {
+
+        var com = _companyDataStore.GetById(id);
+        if (com == null)
+            return null;
+
+        if (com.Status != CompanyStatus.Pending)
+            return null;
+
+        oldstate.Push((com.Id, com.Status));
+        com.Status = CompanyStatus.Rejected;
+        _companyDataStore.Update(com);
+        return com;
+    }
 
 
 

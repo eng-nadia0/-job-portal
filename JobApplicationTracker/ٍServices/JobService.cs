@@ -12,14 +12,17 @@ if re.id!= job.recruiterId-> false
 public class JobService
 {
     private readonly DataStore<Job> _jobDataStore;
+    private readonly DataStore<Application> _AppDataStore;
     private readonly RecruiterService recruiters;
     private readonly CompanyService companies;
-
-    public JobService(DataStore<Job> jobDataStore, RecruiterService recruiters, CompanyService companies)
+    
+ 
+    public JobService(DataStore<Job> jobDataStore, RecruiterService recruiters, CompanyService companies,DataStore<Application> application)
     {
         _jobDataStore = jobDataStore;
         this.recruiters = recruiters;
         this.companies = companies;
+        _AppDataStore=application;
     }
 
     public bool AddJob(Job job, out string message)
@@ -138,6 +141,14 @@ public class JobService
             message = "You are not authorized to remove this job.";
             return false;
         }
+
+        //A Job with existing Applications cannot be removed.
+       var app=_AppDataStore.Find(j=>j.JobId==jobId);
+        if (app.Count == 0)
+        {
+             message = $"Cannot remove job : it has {app.Count} application(s).";
+         return false;
+        }
         _jobDataStore.Remove(jobId);
         message = $"Job '{existingJob.Title}' removed successfully.";
         return true;
@@ -163,7 +174,52 @@ public class JobService
        return AllJobs;
     } 
 
+  public List<Job> FindByTitle(string title)
+{
+    if (string.IsNullOrWhiteSpace(title))
+        return new List<Job>();
+
+    return _jobDataStore.Find(job =>
+        job.Title != null &&
+        job.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
+  
+}
+
+//Search for jobs with a Salary greater than or equal to a Minimum Salary.
+ 
+   public List<Job> FindBySalary(decimal MinSalary)
+{
+ return _jobDataStore.Find(job => job.Salary >= MinSalary);
+  
+}
+
+   public List<Job> FindBySalaryAndTittle(String title,decimal MinSalary)
+    {
+        
+    return _jobDataStore.Find(job =>
+        job.Title != null &&
+        job.Title.Contains(title, StringComparison.OrdinalIgnoreCase)&&job.Salary >= MinSalary);
+    }
+
+    //Sort jobs by Salary in ascending order.
+
+    public List<Job> SortAsc()
+    {
+       return _jobDataStore.Sort((a,b)=>a.Salary.CompareTo(b.Salary));
+    }
 
 
+    public List<Job> SortDes()
+    {
+       return _jobDataStore.Sort((a,b)=>b.Salary.CompareTo(a.Salary));
+    }
+
+
+    public List<Job> SortByTitle()
+    {
+       return _jobDataStore.Sort((a,b)=> string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase));
+    }
+
+    
 
 }
