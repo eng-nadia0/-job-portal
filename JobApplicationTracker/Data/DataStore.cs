@@ -66,10 +66,18 @@ public class DataStore<T> where T : class,IEntity
 
      public List<T>  Sort(Comparison<T> comparison)
     {
-        var Result =new List<T>();
-
-        Result.Sort(comparison);
-
+            List<T> Result = new List<T>(Items.Values);
+      for (int i = 1; i < Result.Count; i++)
+    {
+        T key = Result[i];
+        int j = i - 1;
+        while (j >= 0 && comparison(Result[j], key) > 0)
+        {
+            Result[j + 1] = Result[j];
+            j--;
+        }
+        Result[j + 1] = key;
+    }
         return Result;
     }
 

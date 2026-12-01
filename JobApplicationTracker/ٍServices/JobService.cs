@@ -144,7 +144,7 @@ public class JobService
 
         //A Job with existing Applications cannot be removed.
        var app=_AppDataStore.Find(j=>j.JobId==jobId);
-        if (app.Count == 0)
+        if (app.Count > 0)
         {
              message = $"Cannot remove job : it has {app.Count} application(s).";
          return false;

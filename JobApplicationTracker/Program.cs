@@ -696,6 +696,8 @@ internal class Program
             Console.WriteLine("===== JOB MENU =====");
             Console.WriteLine("1. Add Job");
             Console.WriteLine("2. Find Job By ID");
+            Console.WriteLine("3. Search");
+            Console.WriteLine("4. Sort");
             Console.WriteLine("0. Back");
             Console.Write("Choose: ");
 
@@ -784,6 +786,127 @@ internal class Program
                     Pause();
                     break;
 
+                case "3":
+                    {
+                        Console.WriteLine("1. By title keyword");
+                        Console.WriteLine("2. By minimum salary");
+                        Console.WriteLine("3. Open jobs only");
+                        Console.Write("Choose: ");
+
+                        if (!int.TryParse(Console.ReadLine(), out int searchChoice))
+                        {
+                            Console.WriteLine("Please enter a number.");
+                            Pause();
+                            break;
+                        }
+
+                        var alljobs = service.GetAllJobs();
+                        if (alljobs == null)
+                        {
+                            Console.WriteLine("There are no jobs");
+                            Pause();
+                            break;
+                        }
+
+                        List<Job> results = new List<Job>();
+
+                        if (searchChoice == 1)
+                        {
+                            Console.Write("Keyword: ");
+                            string keyword = Console.ReadLine() ?? "";
+
+                            foreach (Job jobb in alljobs)
+                            {
+                                if (jobb.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                                    results.Add(jobb);
+                            }
+                        }
+                        else if (searchChoice == 2)
+                        {
+                            Console.Write("Minimum salary: ");
+                            if (!decimal.TryParse(Console.ReadLine(), out decimal minSalary))
+                            {
+                                Console.WriteLine("Please enter a valid number.");
+                                Pause();
+                                break;
+                            }
+
+                            foreach (Job jobb in alljobs)
+                            {
+                                if (jobb.Salary >= minSalary)
+                                    results.Add(jobb);
+                            }
+                        }
+                        else if (searchChoice == 3)
+                        {
+                            foreach (Job jobb in alljobs)
+                            {
+                                if (jobb.IsOpen)
+                                    results.Add(jobb);
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Invalid option.");
+                            Pause();
+                            break;
+                        }
+
+                        if (results.Count == 0)
+                        {
+                            Console.WriteLine("No jobs found.");
+                        }
+                        else
+                        {
+                            foreach (Job j in results)
+                                Console.WriteLine($"{j.Id,-5}{j.Title,-25}{j.Salary,-12}{j.Location,-12}{j.IsOpen,-7}");
+                        }
+
+                        Pause();
+                        break;
+                    }
+                case "4":
+                    {
+                        Console.WriteLine("1. Salary (low to high)");
+                        Console.WriteLine("2. Salary (high to low)");
+                        Console.WriteLine("3. Title (A to Z)");
+                        Console.Write("Choose: ");
+
+                        if (!int.TryParse(Console.ReadLine(), out int sortChoice))
+                        {
+                            Console.WriteLine("Please enter a number.");
+                            Pause();
+                            break;
+                        }
+
+                        List<Job> sorted;
+
+                        if (sortChoice == 1)
+                            sorted = service.SortAsc();
+                        else if (sortChoice == 2)
+                            sorted = service.SortDes();
+                        else if (sortChoice == 3)
+                            sorted = service.SortByTitle();
+                        else
+                        {
+                            Console.WriteLine("Invalid option.");
+                            Pause();
+                            break;
+                        }
+
+                        if (sorted.Count == 0)
+                        {
+                            Console.WriteLine("There are no jobs");
+                        }
+                        else
+                        {
+                            foreach (Job j in sorted)
+                                Console.WriteLine($"{j.Id,-5}{j.Title,-25}{j.Salary,-12}{j.Location,-12}{j.IsOpen,-7}");
+                        }
+
+                        Pause();
+                        break;
+                    }
                 case "0":
                     back = true;
                     break;

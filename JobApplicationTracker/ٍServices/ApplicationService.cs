@@ -63,7 +63,7 @@ public class ApplicationService
 
         // The Job's owning Company must be Approved .& Prevent unapproved companies from receiving Applications.
         var company = _CompanyDataStore.GetById(job.CompanyId);
-        if (company == null || company.Status == CompanyStatus.Rejected)
+        if (company == null || company.Status != CompanyStatus.Approved)
         {
             message = "Company unApproved";
             return false;
@@ -75,11 +75,14 @@ public class ApplicationService
             return false;
         }
 
+
+
+
         _applicationDataStore.Add(application);
         message = "Application submitted successfully.";
 
         //Raised after a new Application has been successfully submitted.
-        ApplicationSubmitted?.Invoke(this, new ApplicationSubmittedEventArgs(application, job, candidate));
+        EventHandler.SafeRaise(ApplicationSubmitted, this, new ApplicationSubmittedEventArgs(application, job, candidate));
         return true;
     }
 
@@ -146,7 +149,7 @@ public class ApplicationService
             return false;
         }
 
-     if (application.Status == status)
+        if (application.Status == status)
         {
             message = $"Status is already {status}";
             return false;
@@ -155,7 +158,8 @@ public class ApplicationService
         application.Status = status;
         _applicationDataStore.Update(application);
         message = $"Apllication status updated successfully from {old_status} to {status}";
-        ApplicationStatusChanged?.Invoke(this, new ApplicationStatusChangedEventArgs(application, old_status, status));
+        EventHandler.SafeRaise(ApplicationStatusChanged, this, new ApplicationStatusChangedEventArgs(application, old_status, status));
+
         return true;
     }
 }

@@ -152,7 +152,7 @@ public class CompanyService
                 com.Status = CompanyStatus.Approved;
                 _companyDataStore.Update(com);
                 //Raised when the Admin successfully approves a company.
-                CompanyApproved?.Invoke(this, new CompanyApprovedEventArgs(com));
+                EventHandler.SafeRaise(CompanyApproved,this,new CompanyApprovedEventArgs(com));
                 return com;
             }
         }
